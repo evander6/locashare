@@ -1,4 +1,5 @@
 from datetime import datetime
+from calendar import monthrange
 from pathlib import Path
 
 import click
@@ -32,6 +33,30 @@ TABLE_LABELS = {
     "fina_indicator": "财务指标",
     "dividend": "分红送股",
 }
+FINANCIAL_TABLES = ("income", "balancesheet", "cashflow", "fina_indicator")
+
+
+def _financial_periods(period: str | None) -> list[str]:
+    """将年份/月份/完整报告期统一展开为 Tushare 报告期。"""
+    if period is None:
+        today = datetime.now().date()
+        quarter = (today.month - 1) // 3
+        if quarter == 0:
+            year, month = today.year - 1, 12
+        else:
+            year, month = today.year, quarter * 3
+        return [f"{year:04d}{month:02d}{monthrange(year, month)[1]:02d}"]
+    if len(period) == 4 and period.isdigit():
+        year = int(period)
+        return [f"{year:04d}{month:02d}{monthrange(year, month)[1]:02d}" for month in (3, 6, 9, 12)]
+    if len(period) == 6 and period.isdigit():
+        year, month = int(period[:4]), int(period[4:])
+        if month not in (3, 6, 9, 12):
+            raise click.UsageError("财务报告月份只能是 03、06、09 或 12")
+        return [f"{year:04d}{month:02d}{monthrange(year, month)[1]:02d}"]
+    if len(period) == 8 and period.isdigit():
+        return [period]
+    raise click.UsageError("--period 支持 YYYY、YYYYMM 或 YYYYMMDD")
 
 
 def _init_logger(log_path: Path) -> None:
@@ -76,6 +101,7 @@ def cli():
         "balancesheet",
         "cashflow",
         "fina_indicator",
+        "financial",
         "dividend",
     ]),
     default=None,
@@ -84,14 +110,14 @@ def cli():
         "daily_kline=日线行情, adj_factor=复权因子, fund_basic=ETF 基础信息, "
         "fund_daily=ETF 日行情, index_daily=指数日行情, daily_basic=每日指标, "
         "stk_limit=涨跌停价格, suspend_d=停复牌, moneyflow=资金流向, "
-        "index_weight=指数成分权重, income/balancesheet/cashflow/fina_indicator=财务数据, "
+        "index_weight=指数成分权重, financial=四张财务表, income/balancesheet/cashflow/fina_indicator=单张财务表, "
         "dividend=分红送股"
     ),
 )
 @click.option("--all", "sync_all", is_flag=True, default=False, help="按顺序同步全部数据")
 @click.option("--start-date", type=click.DateTime(formats=["%Y-%m-%d"]), default=None, help="开始日期，格式 YYYY-MM-DD")
 @click.option("--end-date", type=click.DateTime(formats=["%Y-%m-%d"]), default=None, help="结束日期，格式 YYYY-MM-DD")
-@click.option("--period", type=str, default=None, help="财务报表报告期，格式 YYYYMMDD，例如 20231231")
+@click.option("--period", type=str, default=None, help="财务报告期，可填 YYYY、YYYYMM 或 YYYYMMDD；省略则取最近完成季度")
 @click.option("--fund-daily-workers", type=int, default=None, help="ETF 日行情并发 worker 数")
 @click.option("--fund-daily-rps", type=float, default=None, help="ETF 日行情每秒最大请求数")
 @click.option("--fund-daily-retries", type=int, default=None, help="ETF 日行情单日请求重试次数")
@@ -124,11 +150,10 @@ def sync(
     )
     if (start_date is not None or end_date is not None) and table not in ranged_tables:
         raise click.UsageError("日期范围参数只支持日频或公告日数据表")
-    period_tables = ("income", "balancesheet", "cashflow", "fina_indicator")
-    if table in period_tables and not period:
-        raise click.UsageError("财务数据同步需要提供 --period YYYYMMDD")
+    period_tables = FINANCIAL_TABLES + ("financial",)
     if period is not None and table not in period_tables:
-        raise click.UsageError("--period 只支持 income、balancesheet、cashflow 和 fina_indicator")
+        raise click.UsageError("--period 只支持 financial 或四张财务表")
+    financial_periods = _financial_periods(period) if table in period_tables else []
 
     parsed_start_date = start_date.date() if start_date is not None else None
     parsed_end_date = end_date.date() if end_date is not None else None
@@ -206,14 +231,19 @@ def sync(
                 start_date=parsed_start_date,
                 end_date=parsed_end_date,
             )
-        if table == "income":
-            pipeline.sync_income(period=period)
-        if table == "balancesheet":
-            pipeline.sync_balancesheet(period=period)
-        if table == "cashflow":
-            pipeline.sync_cashflow(period=period)
-        if table == "fina_indicator":
-            pipeline.sync_fina_indicator(period=period)
+        financial_syncers = {
+            "income": pipeline.sync_income,
+            "balancesheet": pipeline.sync_balancesheet,
+            "cashflow": pipeline.sync_cashflow,
+            "fina_indicator": pipeline.sync_fina_indicator,
+        }
+        if table == "financial":
+            for financial_period in financial_periods:
+                for syncer in financial_syncers.values():
+                    syncer(period=financial_period)
+        elif table in financial_syncers:
+            for financial_period in financial_periods:
+                financial_syncers[table](period=financial_period)
 
 
 @cli.command()

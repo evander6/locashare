@@ -195,3 +195,17 @@ def test_sync_financial_tables_accept_period():
             result = runner.invoke(cli, ["sync", "--table", table, "--period", "20231231"])
         assert result.exit_code == 0
         getattr(pipeline, method_name).assert_called_once_with(period="20231231")
+
+
+def test_sync_financial_alias_syncs_all_four_tables(monkeypatch):
+    runner = CliRunner()
+    pipeline = MagicMock()
+    pipeline.__enter__.return_value = pipeline
+    pipeline.__exit__.return_value = False
+    monkeypatch.setattr("locashare.cli._make_pipeline", lambda: pipeline)
+
+    result = runner.invoke(cli, ["sync", "--table", "financial", "--period", "2023"])
+
+    assert result.exit_code == 0, result.output
+    for method_name in ("sync_income", "sync_balancesheet", "sync_cashflow", "sync_fina_indicator"):
+        assert getattr(pipeline, method_name).call_count == 4
