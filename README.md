@@ -35,6 +35,8 @@ uv run python main.py status
 
 本仓库不包含个人数据库、Tushare 数据快照、日志或真实配置。数据由使用者在本地自行同步。
 
+各数据表的单独更新命令见 [docs/SYNC_GUIDE.md](docs/SYNC_GUIDE.md)。
+
 ## 分钟数据
 
 分钟数据直接引用公开数据集：

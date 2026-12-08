@@ -134,6 +134,64 @@ adj_factor   last sync: 2026-04-17
 uv run python main.py sync --table daily_kline
 ```
 
+### 各数据表更新命令
+
+下面这些命令都支持断点增量更新；如果只想更新某一张表，直接执行对应命令即可：
+
+```bash
+# 基础信息
+uv run python main.py sync --table trade_cal
+uv run python main.py sync --table basic
+uv run python main.py sync --table fund_basic
+
+# 行情与复权
+uv run python main.py sync --table daily_kline
+uv run python main.py sync --table adj_factor
+uv run python main.py sync --table fund_daily
+uv run python main.py sync --table index_daily
+
+# 每日指标与交易状态
+uv run python main.py sync --table daily_basic
+uv run python main.py sync --table stk_limit
+uv run python main.py sync --table suspend_d
+
+# 资金流向和指数权重
+uv run python main.py sync --table moneyflow
+uv run python main.py sync --table index_weight
+
+# 分红送股
+uv run python main.py sync --table dividend
+```
+
+需要指定日期范围时，日期格式为 `YYYY-MM-DD`：
+
+```bash
+uv run python main.py sync --table daily_kline --start-date 2024-01-01 --end-date 2024-12-31
+uv run python main.py sync --table fund_daily --start-date 2024-01-01 --end-date 2024-12-31
+uv run python main.py sync --table moneyflow --start-date 2024-01-01 --end-date 2024-12-31
+```
+
+财务数据按报告期同步，`--period` 格式为 `YYYYMMDD`：
+
+```bash
+uv run python main.py sync --table income --period 20231231
+uv run python main.py sync --table balancesheet --period 20231231
+uv run python main.py sync --table cashflow --period 20231231
+uv run python main.py sync --table fina_indicator --period 20231231
+```
+
+一次同步全部表：
+
+```bash
+uv run python main.py sync --all
+```
+
+查看每张表的最新同步位置：
+
+```bash
+uv run python main.py status
+```
+
 ---
 
 ## 自动化调度
