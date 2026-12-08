@@ -4,6 +4,10 @@
 
 基于 Parquet 和 DuckDB，支持 Tushare 数据同步、本地行情查询、A 股/ETF 1 分钟 OHLCV、因子研究和静态 Factor Lib 展示。
 
+![因子回测四联图](assets/factor-backtest-preview.png)
+
+示例图：趋势资金净支撑量因子回测结果。
+
 ## 特性
 
 - 本地 Parquet 分区存储和 DuckDB 元数据管理
