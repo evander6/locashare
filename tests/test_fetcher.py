@@ -402,22 +402,23 @@ def test_fetch_index_weight_requests_index_code_range(mock_pro):
     assert df.iloc[0]["trade_date"] == date(2024, 1, 2)
 
 
-def test_fetch_financial_tables_request_period(mock_pro):
+def test_fetch_financial_tables_request_codes_and_period(mock_pro):
     for api_name in ("income", "balancesheet", "cashflow", "fina_indicator"):
         getattr(mock_pro, api_name).return_value = pd.DataFrame(
             {"ts_code": ["000001.SZ"], "ann_date": ["20240430"], "end_date": ["20231231"]}
         )
     fetcher = TushareFetcher("fake_token")
 
-    fetcher.fetch_income("20231231")
-    fetcher.fetch_balancesheet("20231231")
-    fetcher.fetch_cashflow("20231231")
-    fetcher.fetch_fina_indicator("20231231")
+    codes = ["000001.SZ", "600000.SH"]
+    fetcher.fetch_income("20231231", codes)
+    fetcher.fetch_balancesheet("20231231", codes)
+    fetcher.fetch_cashflow("20231231", codes)
+    fetcher.fetch_fina_indicator("20231231", codes)
 
-    mock_pro.income.assert_called_once_with(period="20231231", fields=",".join(INCOME_COLS))
-    mock_pro.balancesheet.assert_called_once_with(period="20231231", fields=",".join(BALANCESHEET_COLS))
-    mock_pro.cashflow.assert_called_once_with(period="20231231", fields=",".join(CASHFLOW_COLS))
-    mock_pro.fina_indicator.assert_called_once_with(period="20231231", fields=",".join(FINA_INDICATOR_COLS))
+    mock_pro.income.assert_called_once_with(ts_code=",".join(codes), period="20231231", fields=",".join(INCOME_COLS))
+    mock_pro.balancesheet.assert_called_once_with(ts_code=",".join(codes), period="20231231", fields=",".join(BALANCESHEET_COLS))
+    mock_pro.cashflow.assert_called_once_with(ts_code=",".join(codes), period="20231231", fields=",".join(CASHFLOW_COLS))
+    mock_pro.fina_indicator.assert_called_once_with(ts_code=",".join(codes), period="20231231", fields=",".join(FINA_INDICATOR_COLS))
 
 
 def test_fetch_dividend_requests_ann_date_range(mock_pro):

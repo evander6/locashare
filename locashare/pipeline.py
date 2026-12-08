@@ -21,6 +21,7 @@ from locashare.storage import (
     fund_daily_partition_exists,
     index_daily_partition_exists,
     migrate_dataset_full_to_periods,
+    read_basic,
     read_dataset_by_period,
     write_adj_factor,
     write_basic,
@@ -827,10 +828,24 @@ class Pipeline:
             int(period[4:6]),
             int(period[6:8]),
         )
-        df = fetch_period(period)
+        ts_codes = self._load_basic_ts_codes()
+        df = fetch_period(period, ts_codes=ts_codes)
         self._merge_period_dataset(table_name, df, ["ts_code", "end_date"])
         self._update_frontier(table_name, period_date)
         logger.info(f"{TABLE_LABELS.get(table_name, table_name)}同步完成: {len(df)} 条")
+
+    def _load_basic_ts_codes(self) -> list[str]:
+        basic = read_basic(self._cfg.data_dir)
+        if basic.empty or "ts_code" not in basic.columns:
+            raise RuntimeError(
+                "财务数据同步需要本地 basic 表，请先运行："
+                "uv run python main.py sync --table basic"
+            )
+        codes = basic["ts_code"].dropna().astype(str).str.strip()
+        codes = [code for code in dict.fromkeys(codes.tolist()) if code]
+        if not codes:
+            raise RuntimeError("本地 basic 表没有可用的 ts_code，请先更新 basic 表")
+        return codes
 
     def _merge_period_dataset(
         self,

@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Sequence
 
 import pandas as pd
 import tushare as ts
@@ -242,6 +243,9 @@ DIVIDEND_DATE_COLS = [
     "imp_ann_date",
 ]
 
+# Tushare 财务接口要求 ts_code；将多个代码合并到一次请求，避免逐只请求。
+FINANCIAL_CODE_BATCH_SIZE = 100
+
 
 def _convert_date_columns(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
     for column in columns:
@@ -420,30 +424,55 @@ class TushareFetcher:
         df = _convert_date_columns(df, ["trade_date"])
         return _ensure_columns(df, INDEX_WEIGHT_COLS)
 
-    def fetch_income(self, period: str) -> pd.DataFrame:
-        return self._fetch_financial("income", period, INCOME_COLS)
+    def fetch_income(
+        self, period: str, ts_codes: Sequence[str] | None = None
+    ) -> pd.DataFrame:
+        return self._fetch_financial("income", period, INCOME_COLS, ts_codes)
 
-    def fetch_balancesheet(self, period: str) -> pd.DataFrame:
-        return self._fetch_financial("balancesheet", period, BALANCESHEET_COLS)
+    def fetch_balancesheet(
+        self, period: str, ts_codes: Sequence[str] | None = None
+    ) -> pd.DataFrame:
+        return self._fetch_financial("balancesheet", period, BALANCESHEET_COLS, ts_codes)
 
-    def fetch_cashflow(self, period: str) -> pd.DataFrame:
-        return self._fetch_financial("cashflow", period, CASHFLOW_COLS)
+    def fetch_cashflow(
+        self, period: str, ts_codes: Sequence[str] | None = None
+    ) -> pd.DataFrame:
+        return self._fetch_financial("cashflow", period, CASHFLOW_COLS, ts_codes)
 
-    def fetch_fina_indicator(self, period: str) -> pd.DataFrame:
-        return self._fetch_financial("fina_indicator", period, FINA_INDICATOR_COLS)
+    def fetch_fina_indicator(
+        self, period: str, ts_codes: Sequence[str] | None = None
+    ) -> pd.DataFrame:
+        return self._fetch_financial("fina_indicator", period, FINA_INDICATOR_COLS, ts_codes)
 
     def _fetch_financial(
         self,
         api_name: str,
         period: str,
         columns: list[str],
+        ts_codes: Sequence[str] | None = None,
     ) -> pd.DataFrame:
         logger.info(f"拉取财务数据 {api_name}: {period}")
-        df = getattr(self._pro, api_name)(period=period, fields=",".join(columns))
-        if df is None or df.empty:
+        if not ts_codes:
+            raise ValueError("财务接口必须提供至少一个 ts_code，请先同步 basic 表")
+
+        codes = list(dict.fromkeys(str(code).strip() for code in ts_codes if str(code).strip()))
+        frames: list[pd.DataFrame] = []
+        api = getattr(self._pro, api_name)
+        for start in range(0, len(codes), FINANCIAL_CODE_BATCH_SIZE):
+            code_batch = codes[start : start + FINANCIAL_CODE_BATCH_SIZE]
+            df = api(
+                ts_code=",".join(code_batch),
+                period=period,
+                fields=",".join(columns),
+            )
+            if df is None or df.empty:
+                continue
+            df = _convert_date_columns(df, FINANCIAL_DATE_COLS)
+            frames.append(_ensure_columns(df, columns))
+
+        if not frames:
             return pd.DataFrame(columns=columns)
-        df = _convert_date_columns(df, FINANCIAL_DATE_COLS)
-        return _ensure_columns(df, columns)
+        return pd.concat(frames, ignore_index=True)
 
     def fetch_dividend_range(self, start_date: date, end_date: date) -> pd.DataFrame:
         start_str = start_date.strftime("%Y%m%d")

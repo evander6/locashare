@@ -173,6 +173,12 @@ uv run python main.py sync --table moneyflow --start-date 2024-01-01 --end-date 
 
 财务数据按报告期同步，`--period` 格式为 `YYYYMMDD`：
 
+财务接口需要股票代码。系统会从本地 `basic` 表读取代码并按批次请求，因此首次同步财务数据前请先执行：
+
+```bash
+uv run python main.py sync --table basic
+```
+
 ```bash
 uv run python main.py sync --table income --period 20231231
 uv run python main.py sync --table balancesheet --period 20231231

@@ -972,6 +972,7 @@ def test_sync_daily_basic_writes_partitioned_parquet(pipeline, cfg):
 
 
 def test_sync_fina_indicator_writes_period_partition(pipeline, cfg):
+    write_basic(cfg.data_dir, _basic_df())
     pipeline._fetcher.fetch_fina_indicator.return_value = pd.DataFrame(
         {
             "ts_code": ["000001.SZ"],
@@ -986,4 +987,6 @@ def test_sync_fina_indicator_writes_period_partition(pipeline, cfg):
     assert (
         cfg.data_dir / "fina_indicator" / "period=20231231" / "data.parquet"
     ).exists()
-    pipeline._fetcher.fetch_fina_indicator.assert_called_once_with("20231231")
+    pipeline._fetcher.fetch_fina_indicator.assert_called_once_with(
+        "20231231", ts_codes=["000001.SZ"]
+    )
