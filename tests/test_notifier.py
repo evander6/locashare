@@ -1,7 +1,7 @@
 import pytest
 import httpx
 from unittest.mock import patch, MagicMock
-from zer0share.notifier import Notifier
+from locashare.notifier import Notifier
 
 
 def test_send_disabled_does_not_call_http():
@@ -22,7 +22,7 @@ def test_send_enabled_posts_correct_payload():
         payload = call_kwargs["json"]
         assert payload["msgtype"] == "text"
         assert "同步完成" in payload["text"]["content"]
-        assert "[zer0share]" in payload["text"]["content"]
+        assert "[locashare]" in payload["text"]["content"]
 
 
 def test_send_request_error_does_not_raise():

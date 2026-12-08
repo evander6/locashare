@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from zer0share.config import load_config
+from locashare.config import load_config
 
 
 VALID_TOML = """
@@ -20,6 +20,12 @@ daily_kline_minute = 0
 basic_hour = 8
 adj_factor_hour = 18
 adj_factor_minute = 5
+
+[fund_daily]
+workers = 8
+requests_per_second = 3
+max_retries = 3
+initial_backoff_seconds = 0.5
 
 [notifier]
 wecom_webhook_url = "https://example.com/webhook"
@@ -42,8 +48,53 @@ def test_load_config_returns_all_fields(tmp_path):
     assert cfg.scheduler_basic_hour == 8
     assert cfg.scheduler_adj_factor_hour == 18
     assert cfg.scheduler_adj_factor_minute == 5
+    assert cfg.fund_daily_workers == 8
+    assert cfg.fund_daily_requests_per_second == 3.0
+    assert cfg.fund_daily_max_retries == 3
+    assert cfg.fund_daily_initial_backoff_seconds == 0.5
     assert cfg.wecom_webhook_url == "https://example.com/webhook"
     assert cfg.notifier_enabled is False
+    assert cfg.index_daily_ts_codes == [
+        "000001.SH",
+        "000300.SH",
+        "000905.SH",
+        "000852.SH",
+        "399001.SZ",
+        "399006.SZ",
+    ]
+
+
+def test_load_config_accepts_custom_index_codes(tmp_path):
+    cfg_file = tmp_path / "settings.toml"
+    cfg_file.write_text(
+        VALID_TOML
+        + "\n[index]\n"
+        + 'daily_ts_codes = ["000300.SH", "931087.CSI"]\n',
+        encoding="utf-8",
+    )
+
+    cfg = load_config(cfg_file)
+
+    assert cfg.index_daily_ts_codes == ["000300.SH", "931087.CSI"]
+
+
+def test_load_config_accepts_custom_fund_daily_tuning(tmp_path):
+    cfg_file = tmp_path / "settings.toml"
+    custom_toml = VALID_TOML.replace(
+        "workers = 8\nrequests_per_second = 3\nmax_retries = 3\ninitial_backoff_seconds = 0.5\n",
+        "workers = 12\nrequests_per_second = 6\nmax_retries = 5\ninitial_backoff_seconds = 0.25\n",
+    )
+    cfg_file.write_text(
+        custom_toml,
+        encoding="utf-8",
+    )
+
+    cfg = load_config(cfg_file)
+
+    assert cfg.fund_daily_workers == 12
+    assert cfg.fund_daily_requests_per_second == 6.0
+    assert cfg.fund_daily_max_retries == 5
+    assert cfg.fund_daily_initial_backoff_seconds == 0.25
 
 
 def test_load_config_notifier_enabled_true(tmp_path):

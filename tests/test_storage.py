@@ -3,7 +3,31 @@ from datetime import date
 import pandas as pd
 import pytest
 
-from zer0share.storage import MetaStore, daily_kline_partition_exists, read_basic, read_daily_kline, write_basic, write_daily_kline, write_trade_cal, read_trade_cal
+from locashare.storage import (
+    MetaStore,
+    daily_kline_partition_exists,
+    fund_daily_partition_exists,
+    index_daily_partition_exists,
+    read_dataset_by_date,
+    read_basic,
+    read_daily_kline,
+    read_fund_basic,
+    read_fund_daily,
+    read_index_daily,
+    write_basic,
+    write_daily_kline,
+    write_fund_basic,
+    write_fund_daily,
+    write_index_daily,
+    write_dataset_by_date,
+    write_dataset_by_period,
+    write_dataset_full,
+    read_dataset_by_period,
+    read_dataset_full,
+    migrate_dataset_full_to_periods,
+    write_trade_cal,
+    read_trade_cal,
+)
 
 
 FULL_BASIC_COLUMNS = [
@@ -202,6 +226,189 @@ def test_read_daily_kline_returns_empty_if_not_exists(tmp_path):
 def test_read_basic_returns_empty_if_not_exists(tmp_path):
     result = read_basic(tmp_path)
     assert result.empty
+
+
+def test_write_and_read_fund_basic(tmp_path):
+    df = pd.DataFrame(
+        {
+            "ts_code": ["510300.SH"],
+            "name": ["沪深300ETF"],
+            "management": ["华泰柏瑞基金"],
+            "custodian": ["工商银行"],
+            "fund_type": ["股票型"],
+            "found_date": [date(2012, 5, 4)],
+            "due_date": [None],
+            "list_date": [date(2012, 5, 28)],
+            "issue_date": [date(2012, 4, 5)],
+            "delist_date": [None],
+            "issue_amount": [329.69],
+            "m_fee": [0.5],
+            "c_fee": [0.1],
+            "duration_year": [None],
+            "p_value": [1.0],
+            "min_amount": [100.0],
+            "exp_return": [None],
+            "benchmark": ["沪深300指数"],
+            "status": ["L"],
+            "invest_type": ["被动指数型"],
+            "type": ["契约型开放式"],
+            "trustee": [None],
+            "purc_startdate": [date(2012, 5, 28)],
+            "redm_startdate": [date(2012, 5, 28)],
+            "market": ["E"],
+        }
+    )
+
+    write_fund_basic(tmp_path, df)
+    result = read_fund_basic(tmp_path)
+
+    assert len(result) == 1
+    assert result.iloc[0]["ts_code"] == "510300.SH"
+    assert result.iloc[0]["market"] == "E"
+
+
+def test_read_fund_basic_returns_empty_if_not_exists(tmp_path):
+    result = read_fund_basic(tmp_path)
+    assert result.empty
+
+
+def test_write_and_read_fund_daily(tmp_path):
+    df = pd.DataFrame(
+        {
+            "ts_code": ["510300.SH"],
+            "trade_date": [date(2024, 1, 2)],
+            "open": [3.5],
+            "high": [3.6],
+            "low": [3.4],
+            "close": [3.55],
+            "pre_close": [3.48],
+            "change": [0.07],
+            "pct_chg": [2.01],
+            "vol": [1000000.0],
+            "amount": [355000.0],
+        }
+    )
+
+    write_fund_daily(tmp_path, date(2024, 1, 2), df)
+    result = read_fund_daily(tmp_path, date(2024, 1, 2))
+
+    assert len(result) == 1
+    assert result.iloc[0]["ts_code"] == "510300.SH"
+    assert fund_daily_partition_exists(tmp_path, date(2024, 1, 2)) is True
+
+
+def test_read_fund_daily_returns_empty_if_not_exists(tmp_path):
+    result = read_fund_daily(tmp_path, date(2024, 1, 2))
+    assert result.empty
+    assert fund_daily_partition_exists(tmp_path, date(2024, 1, 2)) is False
+
+
+def test_write_and_read_index_daily(tmp_path):
+    df = pd.DataFrame(
+        {
+            "ts_code": ["000300.SH"],
+            "trade_date": [date(2024, 1, 2)],
+            "open": [3400.0],
+            "high": [3450.0],
+            "low": [3380.0],
+            "close": [3420.0],
+            "pre_close": [3390.0],
+            "change": [30.0],
+            "pct_chg": [0.88],
+            "vol": [100000000.0],
+            "amount": [200000000.0],
+        }
+    )
+
+    write_index_daily(tmp_path, date(2024, 1, 2), df)
+    result = read_index_daily(tmp_path, date(2024, 1, 2))
+
+    assert len(result) == 1
+    assert result.iloc[0]["ts_code"] == "000300.SH"
+    assert index_daily_partition_exists(tmp_path, date(2024, 1, 2)) is True
+
+
+def test_read_index_daily_returns_empty_if_not_exists(tmp_path):
+    result = read_index_daily(tmp_path, date(2024, 1, 2))
+    assert result.empty
+    assert index_daily_partition_exists(tmp_path, date(2024, 1, 2)) is False
+
+
+def test_write_and_read_generic_date_partitioned_dataset(tmp_path):
+    df = pd.DataFrame(
+        {
+            "ts_code": ["000001.SZ"],
+            "trade_date": [date(2024, 1, 2)],
+            "total_mv": [1000.0],
+        }
+    )
+
+    write_dataset_by_date(tmp_path, "daily_basic", date(2024, 1, 2), df)
+    result = read_dataset_by_date(tmp_path, "daily_basic", date(2024, 1, 2))
+
+    assert len(result) == 1
+    assert result.iloc[0]["ts_code"] == "000001.SZ"
+    assert (tmp_path / "daily_basic" / "date=20240102" / "data.parquet").exists()
+
+
+def test_write_and_read_generic_full_dataset(tmp_path):
+    df = pd.DataFrame(
+        {
+            "ts_code": ["000001.SZ"],
+            "ann_date": [date(2024, 4, 30)],
+            "end_date": [date(2023, 12, 31)],
+            "roe": [12.3],
+        }
+    )
+
+    write_dataset_full(tmp_path, "fina_indicator", df)
+    result = read_dataset_full(tmp_path, "fina_indicator")
+
+    assert len(result) == 1
+    assert result.iloc[0]["roe"] == 12.3
+    assert (tmp_path / "fina_indicator" / "data.parquet").exists()
+
+
+def test_write_and_read_generic_period_dataset(tmp_path):
+    df = pd.DataFrame(
+        {
+            "ts_code": ["000001.SZ"],
+            "end_date": [date(2023, 12, 31)],
+            "roe": [12.3],
+        }
+    )
+
+    write_dataset_by_period(tmp_path, "fina_indicator", date(2023, 12, 31), df)
+    result = read_dataset_by_period(
+        tmp_path, "fina_indicator", date(2023, 12, 31)
+    )
+
+    assert len(result) == 1
+    assert result.iloc[0]["roe"] == 12.3
+    assert (
+        tmp_path / "fina_indicator" / "period=20231231" / "data.parquet"
+    ).exists()
+
+
+def test_migrate_legacy_full_dataset_to_period_partitions(tmp_path):
+    df = pd.DataFrame(
+        {
+            "ts_code": ["000001.SZ", "000002.SZ"],
+            "end_date": [date(2023, 12, 31), date(2024, 6, 30)],
+            "roe": [12.3, 10.1],
+        }
+    )
+    write_dataset_full(tmp_path, "fina_indicator", df)
+
+    written = migrate_dataset_full_to_periods(tmp_path, "fina_indicator")
+
+    assert written == 2
+    assert (
+        tmp_path / "fina_indicator" / "period=20231231" / "data.parquet"
+    ).exists()
+    assert (
+        tmp_path / "fina_indicator" / "period=20240630" / "data.parquet"
+    ).exists()
 
 
 def test_write_and_read_trade_cal(tmp_path):

@@ -4,10 +4,10 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 from loguru import logger
 
-from zer0share.config import load_config
-from zer0share.fetcher import TushareFetcher
-from zer0share.notifier import Notifier
-from zer0share.pipeline import Pipeline
+from locashare.config import load_config
+from locashare.fetcher import TushareFetcher
+from locashare.notifier import Notifier
+from locashare.pipeline import Pipeline
 
 
 _logger_initialized = False
@@ -52,10 +52,10 @@ def start_scheduler(config_path: str = "config/settings.toml") -> None:
             id="adj_factor",
         )
         logger.info(
-            f"调度器启动: daily_kline 每天 "
+            f"调度器已启动: 日线行情每天 "
             f"{cfg.scheduler_daily_kline_hour}:{cfg.scheduler_daily_kline_minute:02d}, "
-            f"adj_factor 每天 "
+            f"复权因子每天 "
             f"{cfg.scheduler_adj_factor_hour}:{cfg.scheduler_adj_factor_minute:02d}, "
-            f"basic 每天 {cfg.scheduler_basic_hour}:00"
+            f"股票基础信息每天 {cfg.scheduler_basic_hour}:00"
         )
         scheduler.start()

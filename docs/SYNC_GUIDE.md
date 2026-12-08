@@ -185,3 +185,12 @@ db/
 logs/
 └── pipeline.log
 ```
+
+财务数据（`income`、`balancesheet`、`cashflow`、`fina_indicator`）和分红数据按报告期分区保存，例如：
+
+```text
+data/income/period=20231231/data.parquet
+data/income/period=20241231/data.parquet
+```
+
+旧版本的 `data/income/data.parquet` 等文件会在对应数据表下一次同步时自动迁移，并保留为 `data.legacy.parquet` 备份。

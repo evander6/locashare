@@ -12,7 +12,7 @@ class Notifier:
             return
         payload = {
             "msgtype": "text",
-            "text": {"content": f"[zer0share] {message}"}
+            "text": {"content": f"[locashare] {message}"}
         }
         try:
             resp = httpx.post(self._url, json=payload, timeout=10)
