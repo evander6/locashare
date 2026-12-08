@@ -186,12 +186,14 @@ uv run python main.py sync --table cashflow --period 20231231
 uv run python main.py sync --table fina_indicator --period 20231231
 ```
 
-也可以使用统一入口一次同步四张财务表。省略 `--period` 时默认同步最近一个已结束季度；填写年份时会自动同步该年的四个季度：
+也可以使用统一入口一次同步四张财务表。省略参数时默认同步最近一个已结束季度；使用 `--start-year` 时会从指定年份同步到最近一个已结束季度：
 
 ```bash
 uv run python main.py sync --table financial
-uv run python main.py sync --table financial --period 2023
+uv run python main.py sync --table financial --start-year 2014
 ```
+
+如果只想同步某一年的四个季度，仍可使用 `--period 2023`。
 
 一次同步全部表：
 

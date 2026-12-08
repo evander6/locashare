@@ -36,8 +36,22 @@ TABLE_LABELS = {
 FINANCIAL_TABLES = ("income", "balancesheet", "cashflow", "fina_indicator")
 
 
-def _financial_periods(period: str | None) -> list[str]:
+def _financial_periods(period: str | None, start_year: int | None = None) -> list[str]:
     """将年份/月份/完整报告期统一展开为 Tushare 报告期。"""
+    if start_year is not None:
+        if period is not None:
+            raise click.UsageError("--start-year 不能和 --period 同时使用")
+        if start_year < 1990 or start_year > datetime.now().year:
+            raise click.UsageError("--start-year 必须是有效的起始年份")
+        latest = _financial_periods(None)[0]
+        latest_year = int(latest[:4])
+        periods = []
+        for year in range(start_year, latest_year + 1):
+            for month in (3, 6, 9, 12):
+                candidate = f"{year:04d}{month:02d}{monthrange(year, month)[1]:02d}"
+                if candidate <= latest:
+                    periods.append(candidate)
+        return periods
     if period is None:
         today = datetime.now().date()
         quarter = (today.month - 1) // 3
@@ -118,6 +132,7 @@ def cli():
 @click.option("--start-date", type=click.DateTime(formats=["%Y-%m-%d"]), default=None, help="开始日期，格式 YYYY-MM-DD")
 @click.option("--end-date", type=click.DateTime(formats=["%Y-%m-%d"]), default=None, help="结束日期，格式 YYYY-MM-DD")
 @click.option("--period", type=str, default=None, help="财务报告期，可填 YYYY、YYYYMM 或 YYYYMMDD；省略则取最近完成季度")
+@click.option("--start-year", type=int, default=None, help="财务数据起始年份，例如 2014；同步至最近完成季度")
 @click.option("--fund-daily-workers", type=int, default=None, help="ETF 日行情并发 worker 数")
 @click.option("--fund-daily-rps", type=float, default=None, help="ETF 日行情每秒最大请求数")
 @click.option("--fund-daily-retries", type=int, default=None, help="ETF 日行情单日请求重试次数")
@@ -128,6 +143,7 @@ def sync(
     start_date: datetime | None,
     end_date: datetime | None,
     period: str | None,
+    start_year: int | None,
     fund_daily_workers: int | None,
     fund_daily_rps: float | None,
     fund_daily_retries: int | None,
@@ -153,7 +169,11 @@ def sync(
     period_tables = FINANCIAL_TABLES + ("financial",)
     if period is not None and table not in period_tables:
         raise click.UsageError("--period 只支持 financial 或四张财务表")
-    financial_periods = _financial_periods(period) if table in period_tables else []
+    if start_year is not None and table not in period_tables:
+        raise click.UsageError("--start-year 只支持 financial 或四张财务表")
+    financial_periods = (
+        _financial_periods(period, start_year) if table in period_tables else []
+    )
 
     parsed_start_date = start_date.date() if start_date is not None else None
     parsed_end_date = end_date.date() if end_date is not None else None

@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from click.testing import CliRunner
 
-from locashare.cli import cli
+from locashare.cli import _financial_periods, cli
 
 
 def test_sync_daily_kline_accepts_date_range():
@@ -208,4 +208,20 @@ def test_sync_financial_alias_syncs_all_four_tables(monkeypatch):
 
     assert result.exit_code == 0, result.output
     for method_name in ("sync_income", "sync_balancesheet", "sync_cashflow", "sync_fina_indicator"):
-        assert getattr(pipeline, method_name).call_count == 4
+        assert getattr(pipeline, method_name).call_count == len(_financial_periods("2023"))
+
+
+def test_sync_financial_alias_accepts_start_year(monkeypatch):
+    runner = CliRunner()
+    pipeline = MagicMock()
+    pipeline.__enter__.return_value = pipeline
+    pipeline.__exit__.return_value = False
+    monkeypatch.setattr("locashare.cli._make_pipeline", lambda: pipeline)
+
+    result = runner.invoke(
+        cli, ["sync", "--table", "financial", "--start-year", "2023"]
+    )
+
+    assert result.exit_code == 0, result.output
+    for method_name in ("sync_income", "sync_balancesheet", "sync_cashflow", "sync_fina_indicator"):
+        assert getattr(pipeline, method_name).call_count == len(_financial_periods(None, 2023))
