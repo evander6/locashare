@@ -198,6 +198,28 @@ uv run python main.py sync --table fut_settle --start-date 2024-01-01 --end-date
 
 期货数据不会被包含在 `sync --all` 中，需要显式指定期货表，避免意外启动大规模历史期货同步。三张新增报表分别保存成交持仓排名、仓单变化和手续费/保证金参数。
 
+## Hugging Face 期货 Tick 流式聚合
+
+无需下载完整的原始 Tick 数据。命令每次只下载一个交易日的 ZIP，聚合完成后自动删除临时文件：
+
+```powershell
+uv sync
+uv run python scripts/build_futures_minute.py --date 2025-07-01 --symbol rb
+```
+
+品种参数可以留空以处理当天全部合约，也可以用逗号指定多个品种：
+
+```powershell
+uv run python scripts/build_futures_minute.py --date 2025-07-01 --symbol rb,cu,IF
+```
+
+结果写入 `data/fut_minute/date=YYYYMMDD/data.parquet`。如果配置了 Hugging Face Token，还可以直接上传到自己的 Dataset：
+
+```powershell
+$env:HF_TOKEN = "你的 Hugging Face Token"
+uv run python scripts/build_futures_minute.py --date 2025-07-01 --symbol rb --upload-dataset Evander666/cn-futures-1min
+```
+
 也可以使用统一入口一次同步四张财务表。省略参数时默认同步最近一个已结束季度；使用 `--start-year` 时会从指定年份同步到最近一个已结束季度：
 
 ```bash
