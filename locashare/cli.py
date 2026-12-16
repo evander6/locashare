@@ -22,6 +22,9 @@ TABLE_LABELS = {
     "fund_basic": "ETF 基础信息",
     "fut_basic": "期货合约基础信息",
     "fut_daily": "期货日行情",
+    "fut_holding": "期货成交持仓排名",
+    "fut_wsr": "期货仓单日报",
+    "fut_settle": "期货结算参数",
     "fund_daily": "ETF 日行情",
     "index_daily": "指数日行情",
     "daily_basic": "每日指标",
@@ -108,6 +111,9 @@ def cli():
         "fund_basic",
         "fut_basic",
         "fut_daily",
+        "fut_holding",
+        "fut_wsr",
+        "fut_settle",
         "fund_daily",
         "index_daily",
         "daily_basic",
@@ -126,7 +132,7 @@ def cli():
     help=(
         "要同步的数据表: trade_cal=交易日历, basic=股票基础信息, "
         "daily_kline=日线行情, adj_factor=复权因子, fund_basic=ETF 基础信息, "
-        "fund_daily=ETF 日行情, fut_basic/fut_daily=期货数据, index_daily=指数日行情, daily_basic=每日指标, "
+        "fund_daily=ETF 日行情, fut_basic/fut_daily/fut_holding/fut_wsr/fut_settle=期货数据, index_daily=指数日行情, daily_basic=每日指标, "
         "stk_limit=涨跌停价格, suspend_d=停复牌, moneyflow=资金流向, "
         "index_weight=指数成分权重, financial=四张财务表, income/balancesheet/cashflow/fina_indicator=单张财务表, "
         "dividend=分红送股"
@@ -161,6 +167,9 @@ def sync(
         "adj_factor",
         "fund_daily",
         "fut_daily",
+        "fut_holding",
+        "fut_wsr",
+        "fut_settle",
         "index_daily",
         "daily_basic",
         "stk_limit",
@@ -228,6 +237,12 @@ def sync(
                 start_date=parsed_start_date,
                 end_date=parsed_end_date,
             )
+        if table == "fut_holding":
+            pipeline.sync_fut_holding(start_date=parsed_start_date, end_date=parsed_end_date)
+        if table == "fut_wsr":
+            pipeline.sync_fut_wsr(start_date=parsed_start_date, end_date=parsed_end_date)
+        if table == "fut_settle":
+            pipeline.sync_fut_settle(start_date=parsed_start_date, end_date=parsed_end_date)
         if sync_all or table == "index_daily":
             pipeline.sync_index_daily(
                 start_date=parsed_start_date,
@@ -305,6 +320,9 @@ def status() -> None:
             "fund_basic",
             "fut_basic",
             "fut_daily",
+            "fut_holding",
+            "fut_wsr",
+            "fut_settle",
             "fund_daily",
             "index_daily",
             "daily_basic",

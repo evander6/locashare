@@ -191,9 +191,12 @@ uv run python main.py sync --table fina_indicator --period 20231231
 ```bash
 uv run python main.py sync --table fut_basic
 uv run python main.py sync --table fut_daily --start-date 2024-01-01 --end-date 2024-12-31
+uv run python main.py sync --table fut_holding --start-date 2024-01-01 --end-date 2024-12-31
+uv run python main.py sync --table fut_wsr --start-date 2024-01-01 --end-date 2024-12-31
+uv run python main.py sync --table fut_settle --start-date 2024-01-01 --end-date 2024-12-31
 ```
 
-期货数据不会被包含在 `sync --all` 中，需要显式指定 `fut_basic` 或 `fut_daily`，避免意外启动大规模历史期货同步。
+期货数据不会被包含在 `sync --all` 中，需要显式指定期货表，避免意外启动大规模历史期货同步。三张新增报表分别保存成交持仓排名、仓单变化和手续费/保证金参数。
 
 也可以使用统一入口一次同步四张财务表。省略参数时默认同步最近一个已结束季度；使用 `--start-year` 时会从指定年份同步到最近一个已结束季度：
 

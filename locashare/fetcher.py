@@ -231,6 +231,9 @@ FUT_DAILY_COLS = [
     "close", "settle", "change1", "change2", "vol", "amount", "oi", "oi_chg",
     "delv_settle",
 ]
+FUT_HOLDING_COLS = ["trade_date", "symbol", "broker", "vol", "vol_chg", "long_hld", "long_chg", "short_hld", "short_chg", "exchange"]
+FUT_WSR_COLS = ["trade_date", "symbol", "fut_name", "warehouse", "wh_id", "pre_vol", "vol", "vol_chg", "area", "year", "grade", "brand", "place", "pd", "is_ct", "unit", "exchange"]
+FUT_SETTLE_COLS = ["ts_code", "trade_date", "settle", "trading_fee_rate", "trading_fee", "delivery_fee", "b_hedging_margin_rate", "s_hedging_margin_rate", "long_margin_rate", "short_margin_rate", "offset_today_fee", "exchange", "fee_unit", "fee_type"]
 
 FUND_BASIC_DATE_COLS = [
     "found_date",
@@ -333,6 +336,28 @@ class TushareFetcher:
             return pd.DataFrame(columns=FUT_DAILY_COLS)
         df = _convert_date_columns(df, ["trade_date"])
         return _ensure_columns(df, FUT_DAILY_COLS)
+
+    def _fetch_fut_report(self, api_name: str, columns: list[str], trade_date: date, exchange: str) -> pd.DataFrame:
+        trade_date_str = trade_date.strftime("%Y%m%d")
+        df = getattr(self._pro, api_name)(
+            trade_date=trade_date_str, exchange=exchange, fields=",".join(columns)
+        )
+        if df is None or df.empty:
+            return pd.DataFrame(columns=columns)
+        df = _convert_date_columns(df, ["trade_date"])
+        return _ensure_columns(df, columns)
+
+    def fetch_fut_holding(self, trade_date: date, exchange: str) -> pd.DataFrame:
+        logger.info(f"拉取期货成交持仓排名 {exchange}: {trade_date:%Y%m%d}")
+        return self._fetch_fut_report("fut_holding", FUT_HOLDING_COLS, trade_date, exchange)
+
+    def fetch_fut_wsr(self, trade_date: date, exchange: str) -> pd.DataFrame:
+        logger.info(f"拉取期货仓单日报 {exchange}: {trade_date:%Y%m%d}")
+        return self._fetch_fut_report("fut_wsr", FUT_WSR_COLS, trade_date, exchange)
+
+    def fetch_fut_settle(self, trade_date: date, exchange: str) -> pd.DataFrame:
+        logger.info(f"拉取期货结算参数 {exchange}: {trade_date:%Y%m%d}")
+        return self._fetch_fut_report("fut_settle", FUT_SETTLE_COLS, trade_date, exchange)
 
     def fetch_daily_kline(self, trade_date: date) -> pd.DataFrame:
         return self.fetch_daily_kline_range(trade_date, trade_date)

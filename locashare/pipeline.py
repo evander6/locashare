@@ -33,6 +33,7 @@ from locashare.storage import (
     write_fund_daily,
     write_fut_basic,
     write_fut_daily,
+    write_fut_report,
     write_index_daily,
     write_trade_cal,
 )
@@ -52,6 +53,9 @@ TABLE_LABELS = {
     "fund_daily": "ETF 日行情",
     "fut_basic": "期货合约基础信息",
     "fut_daily": "期货日行情",
+    "fut_holding": "期货成交持仓排名",
+    "fut_wsr": "期货仓单日报",
+    "fut_settle": "期货结算参数",
     "index_daily": "指数日行情",
     "daily_basic": "每日指标",
     "stk_limit": "涨跌停价格",
@@ -163,6 +167,27 @@ class Pipeline:
                 ignore_index=True,
             ),
         )
+
+    def _sync_fut_report(self, table_name: str, fetch_method: str, start_date: date | None, end_date: date | None) -> None:
+        exchanges = ("CFFEX", "DCE", "CZCE", "SHFE", "INE", "GFEX")
+        self._sync_named_partitioned_by_day(
+            table_name=table_name,
+            start_date=start_date,
+            end_date=end_date,
+            fetch_day=lambda trade_date: pd.concat(
+                [getattr(self._fetcher, fetch_method)(trade_date, exchange) for exchange in exchanges],
+                ignore_index=True,
+            ),
+        )
+
+    def sync_fut_holding(self, start_date: date | None = None, end_date: date | None = None) -> None:
+        self._sync_fut_report("fut_holding", "fetch_fut_holding", start_date, end_date)
+
+    def sync_fut_wsr(self, start_date: date | None = None, end_date: date | None = None) -> None:
+        self._sync_fut_report("fut_wsr", "fetch_fut_wsr", start_date, end_date)
+
+    def sync_fut_settle(self, start_date: date | None = None, end_date: date | None = None) -> None:
+        self._sync_fut_report("fut_settle", "fetch_fut_settle", start_date, end_date)
 
     def sync_trade_cal(self) -> None:
         try:

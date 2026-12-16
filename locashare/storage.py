@@ -311,6 +311,14 @@ def read_fut_daily(data_dir: Path, trade_date: date) -> pd.DataFrame:
     return read_dataset_by_date(data_dir, "fut_daily", trade_date)
 
 
+def write_fut_report(data_dir: Path, dataset_name: str, trade_date: date, df: pd.DataFrame) -> None:
+    write_dataset_by_date(data_dir, dataset_name, trade_date, df)
+
+
+def fut_report_partition_exists(data_dir: Path, dataset_name: str, trade_date: date) -> bool:
+    return dataset_date_partition_exists(data_dir, dataset_name, trade_date)
+
+
 def write_trade_cal(data_dir: Path, exchange: str, df: pd.DataFrame) -> None:
     path = data_dir / "trade_cal" / f"exchange={exchange}" / DATA_FILE
     _write_parquet(path, df)
