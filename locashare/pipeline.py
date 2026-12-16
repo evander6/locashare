@@ -11,7 +11,7 @@ import pandas as pd
 from loguru import logger
 
 from locashare.config import Config
-from locashare.fetcher import FUND_DAILY_COLS, TushareFetcher
+from locashare.fetcher import FUT_DAILY_COLS, FUND_DAILY_COLS, TushareFetcher
 from locashare.notifier import Notifier
 from locashare.storage import (
     MetaStore,
@@ -19,6 +19,7 @@ from locashare.storage import (
     daily_kline_partition_exists,
     dataset_date_partition_exists,
     fund_daily_partition_exists,
+    fut_daily_partition_exists,
     index_daily_partition_exists,
     migrate_dataset_full_to_periods,
     read_basic,
@@ -30,6 +31,8 @@ from locashare.storage import (
     write_dataset_by_period,
     write_fund_basic,
     write_fund_daily,
+    write_fut_basic,
+    write_fut_daily,
     write_index_daily,
     write_trade_cal,
 )
@@ -47,6 +50,8 @@ TABLE_LABELS = {
     "adj_factor": "复权因子",
     "fund_basic": "ETF 基础信息",
     "fund_daily": "ETF 日行情",
+    "fut_basic": "期货合约基础信息",
+    "fut_daily": "期货日行情",
     "index_daily": "指数日行情",
     "daily_basic": "每日指标",
     "stk_limit": "涨跌停价格",
@@ -128,6 +133,36 @@ class Pipeline:
             logger.error(f"fund_basic 同步失败: {e}")
             self._notifier.send(f"fund_basic 同步失败: {e}")
             raise
+
+    def sync_fut_basic(self) -> None:
+        today = date.today()
+        try:
+            df = self._fetcher.fetch_fut_basic()
+            write_fut_basic(self._cfg.data_dir, df)
+            self._meta.update_last_date("fut_basic", today)
+            logger.info(f"期货合约基础信息同步完成: {len(df)} 条")
+        except Exception as e:
+            logger.error(f"fut_basic 同步失败: {e}")
+            self._notifier.send(f"fut_basic 同步失败: {e}")
+            raise
+
+    def sync_fut_daily(
+        self,
+        start_date: date | None = None,
+        end_date: date | None = None,
+    ) -> None:
+        self._sync_named_partitioned_by_day(
+            table_name="fut_daily",
+            start_date=start_date,
+            end_date=end_date,
+            fetch_day=lambda trade_date: pd.concat(
+                [
+                    self._fetcher.fetch_fut_daily(trade_date, exchange)
+                    for exchange in ("CFFEX", "DCE", "CZCE", "SHFE", "INE", "GFEX")
+                ],
+                ignore_index=True,
+            ),
+        )
 
     def sync_trade_cal(self) -> None:
         try:

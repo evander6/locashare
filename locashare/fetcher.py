@@ -221,6 +221,16 @@ DIVIDEND_COLS = [
     "div_listdate",
     "imp_ann_date",
 ]
+FUT_BASIC_COLS = [
+    "ts_code", "symbol", "exchange", "name", "fut_code", "multiplier",
+    "trade_unit", "per_unit", "quote_unit", "quote_unit_desc", "d_mode_desc",
+    "list_date", "delist_date", "last_ddate", "trade_time_desc",
+]
+FUT_DAILY_COLS = [
+    "ts_code", "trade_date", "pre_close", "pre_settle", "open", "high", "low",
+    "close", "settle", "change1", "change2", "vol", "amount", "oi", "oi_chg",
+    "delv_settle",
+]
 
 FUND_BASIC_DATE_COLS = [
     "found_date",
@@ -297,6 +307,32 @@ class TushareFetcher:
                 df[column], format="%Y%m%d", errors="coerce"
             ).apply(lambda x: x.date() if not pd.isnull(x) else None)
         return df[FUND_BASIC_COLS]
+
+    def fetch_fut_basic(self, exchange: str | None = None) -> pd.DataFrame:
+        logger.info(f"拉取期货合约基础信息: {exchange or '全部交易所'}")
+        kwargs = {"fields": ",".join(FUT_BASIC_COLS)}
+        if exchange:
+            kwargs["exchange"] = exchange
+        df = self._pro.fut_basic(**kwargs)
+        if df is None or df.empty:
+            return pd.DataFrame(columns=FUT_BASIC_COLS)
+        df = _convert_date_columns(df, ["list_date", "delist_date", "last_ddate"])
+        return _ensure_columns(df, FUT_BASIC_COLS)
+
+    def fetch_fut_daily(
+        self, trade_date: date, exchange: str
+    ) -> pd.DataFrame:
+        trade_date_str = trade_date.strftime("%Y%m%d")
+        logger.info(f"拉取期货日线 {exchange}: {trade_date_str}")
+        df = self._pro.fut_daily(
+            trade_date=trade_date_str,
+            exchange=exchange,
+            fields=",".join(FUT_DAILY_COLS),
+        )
+        if df is None or df.empty:
+            return pd.DataFrame(columns=FUT_DAILY_COLS)
+        df = _convert_date_columns(df, ["trade_date"])
+        return _ensure_columns(df, FUT_DAILY_COLS)
 
     def fetch_daily_kline(self, trade_date: date) -> pd.DataFrame:
         return self.fetch_daily_kline_range(trade_date, trade_date)

@@ -186,6 +186,15 @@ uv run python main.py sync --table cashflow --period 20231231
 uv run python main.py sync --table fina_indicator --period 20231231
 ```
 
+期货数据目前支持合约基础信息和日行情。期货接口需要 Tushare 相应积分权限，日行情按交易日分区保存：
+
+```bash
+uv run python main.py sync --table fut_basic
+uv run python main.py sync --table fut_daily --start-date 2024-01-01 --end-date 2024-12-31
+```
+
+期货数据不会被包含在 `sync --all` 中，需要显式指定 `fut_basic` 或 `fut_daily`，避免意外启动大规模历史期货同步。
+
 也可以使用统一入口一次同步四张财务表。省略参数时默认同步最近一个已结束季度；使用 `--start-year` 时会从指定年份同步到最近一个已结束季度：
 
 ```bash

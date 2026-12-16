@@ -20,6 +20,8 @@ TABLE_LABELS = {
     "daily_kline": "日线行情",
     "adj_factor": "复权因子",
     "fund_basic": "ETF 基础信息",
+    "fut_basic": "期货合约基础信息",
+    "fut_daily": "期货日行情",
     "fund_daily": "ETF 日行情",
     "index_daily": "指数日行情",
     "daily_basic": "每日指标",
@@ -104,6 +106,8 @@ def cli():
         "trade_cal",
         "adj_factor",
         "fund_basic",
+        "fut_basic",
+        "fut_daily",
         "fund_daily",
         "index_daily",
         "daily_basic",
@@ -122,7 +126,7 @@ def cli():
     help=(
         "要同步的数据表: trade_cal=交易日历, basic=股票基础信息, "
         "daily_kline=日线行情, adj_factor=复权因子, fund_basic=ETF 基础信息, "
-        "fund_daily=ETF 日行情, index_daily=指数日行情, daily_basic=每日指标, "
+        "fund_daily=ETF 日行情, fut_basic/fut_daily=期货数据, index_daily=指数日行情, daily_basic=每日指标, "
         "stk_limit=涨跌停价格, suspend_d=停复牌, moneyflow=资金流向, "
         "index_weight=指数成分权重, financial=四张财务表, income/balancesheet/cashflow/fina_indicator=单张财务表, "
         "dividend=分红送股"
@@ -156,6 +160,7 @@ def sync(
         "daily_kline",
         "adj_factor",
         "fund_daily",
+        "fut_daily",
         "index_daily",
         "daily_basic",
         "stk_limit",
@@ -200,6 +205,8 @@ def sync(
             pipeline.sync_basic()
         if sync_all or table == "fund_basic":
             pipeline.sync_fund_basic()
+        if table == "fut_basic":
+            pipeline.sync_fut_basic()
         if sync_all or table == "daily_kline":
             pipeline.sync_daily_kline(
                 start_date=parsed_start_date,
@@ -215,6 +222,11 @@ def sync(
                 start_date=parsed_start_date,
                 end_date=parsed_end_date,
                 **fund_daily_kwargs,
+            )
+        if table == "fut_daily":
+            pipeline.sync_fut_daily(
+                start_date=parsed_start_date,
+                end_date=parsed_end_date,
             )
         if sync_all or table == "index_daily":
             pipeline.sync_index_daily(
@@ -291,6 +303,8 @@ def status() -> None:
             "adj_factor",
             "basic",
             "fund_basic",
+            "fut_basic",
+            "fut_daily",
             "fund_daily",
             "index_daily",
             "daily_basic",

@@ -291,6 +291,26 @@ def read_fund_basic(data_dir: Path) -> pd.DataFrame:
     return read_dataset_full(data_dir, "fund_basic")
 
 
+def write_fut_basic(data_dir: Path, df: pd.DataFrame) -> None:
+    write_dataset_full(data_dir, "fut_basic", df)
+
+
+def read_fut_basic(data_dir: Path) -> pd.DataFrame:
+    return read_dataset_full(data_dir, "fut_basic")
+
+
+def write_fut_daily(data_dir: Path, trade_date: date, df: pd.DataFrame) -> None:
+    write_dataset_by_date(data_dir, "fut_daily", trade_date, df)
+
+
+def fut_daily_partition_exists(data_dir: Path, trade_date: date) -> bool:
+    return dataset_date_partition_exists(data_dir, "fut_daily", trade_date)
+
+
+def read_fut_daily(data_dir: Path, trade_date: date) -> pd.DataFrame:
+    return read_dataset_by_date(data_dir, "fut_daily", trade_date)
+
+
 def write_trade_cal(data_dir: Path, exchange: str, df: pd.DataFrame) -> None:
     path = data_dir / "trade_cal" / f"exchange={exchange}" / DATA_FILE
     _write_parquet(path, df)
